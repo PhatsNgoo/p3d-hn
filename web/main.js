@@ -12,10 +12,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 const ASSETS = './assets/';
 const TEX = ASSETS + 'tex/';
-const VER = '?v=11';   // bump after every export so browsers never mix cached and new assets
+const VER = '?v=12';   // bump after every export so browsers never mix cached and new assets
 const params = new URLSearchParams(location.search);
 const MOBILE = params.has('mobile') || (params.get('mode') !== 'desktop' && matchMedia('(pointer: coarse)').matches);
 let HIGH = params.get('q') ? params.get('q') === 'high' : !MOBILE;
@@ -30,7 +31,7 @@ const PIXEL_RATIO = Math.min(devicePixelRatio, HIGH ? 1.75 : (MOBILE ? 2 : 1.5))
 renderer.setPixelRatio(PIXEL_RATIO);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.0;   // calibrated against the Cycles still (same camera)
 renderer.shadowMap.enabled = !BAKED;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = false;
@@ -77,27 +78,28 @@ envScene.add(envSky);
 const envGround = new THREE.Mesh(new THREE.CircleGeometry(900, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x59604c }));
 envGround.position.y = -2; envScene.add(envGround);
 scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-scene.environmentIntensity = 0.75;
+scene.environmentIntensity = 0.3;     // sky fill kept low: shadows as deep as in Cycles
 
 // Sun = Cascaded Shadow Maps: 4 shadow maps split along the view distance. The first cascade covers only the
 // first few tens of metres (sharp contact shadows), the last reaches 900 m, cascades blend (fade) into each other
 // so there is no visible edge where shadows stop.
-const SUN_COLOR = new THREE.Color().setRGB(1.0, 0.835, 0.619, THREE.LinearSRGBColorSpace);
+const SUN_COLOR = new THREE.Color().setRGB(1.0, 0.80, 0.56, THREE.LinearSRGBColorSpace);
 let csm = null;
 if (!BAKED) {
   csm = new CSM({
     camera, parent: scene, cascades: 4, maxFar: 900, mode: 'practical',
-    shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), lightIntensity: 3.6,
+    shadowMapSize: 2048, lightDirection: SUN_DIR.clone().negate(), lightIntensity: 4.0,
     lightNear: 1, lightFar: 3000, lightMargin: 250, shadowBias: -0.00008,
   });
   csm.fade = true;
   csm.lights.forEach((l) => { l.color.copy(SUN_COLOR); l.shadow.normalBias = 0.25; l.shadow.radius = 2; });
 } else {
-  const sun = new THREE.DirectionalLight(SUN_COLOR, 3.6);   // no shadow map: shadows are baked
+  const sun = new THREE.DirectionalLight(SUN_COLOR, 4.0);   // no shadow map: shadows are baked
   sun.position.copy(SUN_DIR).multiplyScalar(100);
   scene.add(sun);
 }
-scene.add(new THREE.HemisphereLight(0xc9dcf2, 0x5b6146, 0.4));
+const hemi = new THREE.HemisphereLight(0xf0e4d2, 0x6f6552, 0.26);   // warm bounce, like Cycles GI off cream walls
+scene.add(hemi);
 const csmReady = new WeakSet();
 function csmMaterial(m) {            // CSM replaces onBeforeCompile; keep our own shader edits running before it
   if (!csm || !m || csmReady.has(m)) return;
@@ -189,6 +191,18 @@ gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings
 gtao.blendIntensity = 0.85;
 composer.addPass(gtao);
 composer.addPass(new OutputPass());
+// Final grade in display space, matched to the Cycles stills (AgX Medium High Contrast look):
+// contrast around mid-grey, saturation, white balance.
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, contrast: { value: 1.02 }, saturation: { value: 1.25 }, tint: { value: new THREE.Vector3(1.05, 1.0, 0.93) }, lift: { value: 0.0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, saturation, lift; uniform vec3 tint; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb * tint;
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722)); col = mix(vec3(l), col, saturation);
+      col = (col - 0.5) * contrast + 0.5 + lift;
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a); }`,
+});
+composer.addPass(grade);
 if (!MOBILE) composer.addPass(new SMAAPass(innerWidth * PIXEL_RATIO, innerHeight * PIXEL_RATIO));
 function applyQuality() {
   gtao.enabled = !BAKED;
@@ -290,6 +304,7 @@ function upgradeMaterial(m) {
   if (!cfg) return m;
   if (cfg.white) m.color.set(0xffffff);
   if (cfg.color) m.color.set(cfg.color);
+  if (base === 'Asphalt') m.color.setRGB(1.3, 1.3, 1.3);   // sunlit asphalt as light as in the render
   if (cfg.map) m.map = tex(cfg.map[0], cfg.map[1], cfg.map[2] ?? cfg.map[1]);
   if (cfg.normal) {
     m.normalMap = tex(cfg.normal[0], cfg.normal[1], cfg.normal[1], false);
@@ -399,7 +414,7 @@ function buildTrees(lib, list) {
       center: c,
       near: instancedFrom(lib, name, items, { shadow: true }),
       far: instancedFrom(lib, name.replace(/^W_/, 'W2_'), items, { shadow: false }),
-      lowSkip: (treeChunks.length % 2) === 1, state: null,
+      lowSkip: false, state: null,   // mobile already thins trees one by one; never drop whole chunks
     });
   }
 }
@@ -647,7 +662,7 @@ async function init() {
   await new Promise((r) => setTimeout(r, 30));
   await warmUp();
   document.getElementById('loading').remove();
-  Object.assign(window.__p3d, { composer, csm, tour, tourState, setQuality: (h) => { HIGH = h; applyQuality(); }, goToCam, setTour });
+  Object.assign(window.__p3d, { grade, hemi, composer, csm, tour, tourState, setQuality: (h) => { HIGH = h; applyQuality(); }, goToCam, setTour });
   applyQuality();
   tourPose(0, camera.position, controls.target); camera.lookAt(controls.target);
   setTour(true); flight = null; controls.enabled = false;          // start the tour immediately
