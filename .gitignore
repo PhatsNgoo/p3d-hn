@@ -1,0 +1,12 @@
+# Blender sources, backups and heavy outputs (kept locally)
+*.blend
+*.blend1
+*.png
+!web/assets/tex/*.png
+renders/
+textures/
+.claude/
+P3d_HN_phoicanh.glb
+# legacy single-file mobile build (the viewer now uses the instanced pipeline on mobile too)
+web/assets/P3d_HN_mobile.glb
+.DS_Store

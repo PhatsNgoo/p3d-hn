@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3D HN – Viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfdcea; font-family: system-ui, sans-serif; }
+  #app { position: fixed; inset: 0; }
+  #hud { position: fixed; top: 12px; left: 12px; background: rgba(15, 23, 32, .72); color: #e8eef5;
+         padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.55; min-width: 210px; }
+  #hud b { color: #fff; }
+  #hud .row { display: flex; justify-content: space-between; gap: 12px; }
+  #btns { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  #btns button { border: 0; padding: 8px 12px; border-radius: 6px; background: rgba(15, 23, 32, .72); color: #fff; cursor: pointer; font-size: 13px; }
+  #btns button.on { background: #2f6fd6; }
+  #picked { margin-top: 6px; color: #ffd27a; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #1d2b3a; font-size: 15px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading">Đang tải mô hình…</div>
+<div id="hud">
+  <div class="row"><span>Chế độ</span><b id="mode">-</b></div>
+  <div class="row"><span>FPS</span><b id="fps">-</b></div>
+  <div class="row"><span>Draw calls</span><b id="calls">-</b></div>
+  <div class="row"><span>Tam giác</span><b id="tris">-</b></div>
+  <div class="row"><span>Nhà LOD0 / 1 / 2</span><b id="lods">-</b></div>
+  <div id="picked"></div>
+</div>
+<div id="btns">
+  <button id="tourBtn" class="on">❚❚ Dừng tour</button>
+  <button data-cam="overview">Toàn khu</button>
+  <button data-cam="plaza">Quảng trường</button>
+  <button data-cam="shop">Shophouse</button>
+  <button data-cam="villa">Biệt thự</button>
+  <button id="qBtn">Chất lượng: Cao</button>
+  <button id="modeBtn">Chuyển bản mobile</button>
+</div>
+<script type="module" src="./main.js?v=14"></script>
+</body>
+</html>
