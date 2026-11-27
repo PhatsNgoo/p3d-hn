@@ -13,10 +13,11 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 const ASSETS = './assets/';
 const TEX = ASSETS + 'tex/';
-const VER = '?v=12';   // bump after every export so browsers never mix cached and new assets
+const VER = '?v=13';   // bump after every export so browsers never mix cached and new assets
 const params = new URLSearchParams(location.search);
 const MOBILE = params.has('mobile') || (params.get('mode') !== 'desktop' && matchMedia('(pointer: coarse)').matches);
 let HIGH = params.get('q') ? params.get('q') === 'high' : !MOBILE;
@@ -78,7 +79,7 @@ envScene.add(envSky);
 const envGround = new THREE.Mesh(new THREE.CircleGeometry(900, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x59604c }));
 envGround.position.y = -2; envScene.add(envGround);
 scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-scene.environmentIntensity = 0.3;     // sky fill kept low: shadows as deep as in Cycles
+scene.environmentIntensity = 0.2;     // sky fill kept low: shadows as deep as in Cycles
 
 // Sun = Cascaded Shadow Maps: 4 shadow maps split along the view distance. The first cascade covers only the
 // first few tens of metres (sharp contact shadows), the last reaches 900 m, cascades blend (fade) into each other
@@ -98,7 +99,7 @@ if (!BAKED) {
   sun.position.copy(SUN_DIR).multiplyScalar(100);
   scene.add(sun);
 }
-const hemi = new THREE.HemisphereLight(0xf0e4d2, 0x6f6552, 0.26);   // warm bounce, like Cycles GI off cream walls
+const hemi = new THREE.HemisphereLight(0xf0e4d2, 0x6f6552, 0.14);   // warm bounce, like Cycles GI off cream walls
 scene.add(hemi);
 const csmReady = new WeakSet();
 function csmMaterial(m) {            // CSM replaces onBeforeCompile; keep our own shader edits running before it
@@ -118,7 +119,7 @@ function updateSun() { if (csm) csm.update(); }
 // Ground lightmap: R = sun shadow, G = ambient occlusion, covering Blender x -175..295, y -185..185 (viewer z = -y).
 const BAKE_RECT = new THREE.Vector4(-175, 470, -185, 370);   // x0, width, y0, height
 const bakeUniforms = { bakeMap: { value: null }, bakeRect: { value: BAKE_RECT } };
-if (BAKED) {
+{
   new THREE.TextureLoader().load(TEX + 'bake_ground.jpg' + VER, (t) => {
     t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; bakeUniforms.bakeMap.value = t;
   });
@@ -134,13 +135,16 @@ const WORLD_POS_VS = `
 //  kind 'object': houses, cars, lamps, bushes, trees. They stand in the same shadows as the ground under them,
 //  so they read the lightmap at their own x/z. The effect fades out with height (0.6 m to fadeTop), because a high
 //  point on a wall or a canopy can see the sun even when the ground below it is in shade.
+// B channel = warm light pools of the street lamps (Cycles direct-light bake), added in both lighting modes.
+const LAMP_POOL = `reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * lampB * 1.6;`;
 function addGroundBake(m, kind = 'ground', fadeTop = 4.5) {
-  if (!BAKED || m.userData.bake) return;
+  if (m.userData.bake) return;
+  if (!BAKED && kind !== 'ground') return;
   m.userData.bake = kind;
   const own = m.onBeforeCompile;
-  const body = kind === 'ground'
+  const body = !BAKED ? LAMP_POOL : kind === 'ground'
     ? `reflectedLight.directDiffuse *= bk.r; reflectedLight.directSpecular *= bk.r;
-       reflectedLight.indirectDiffuse *= mix(1.0, bk.g, 0.85);`
+       reflectedLight.indirectDiffuse *= mix(1.0, bk.g, 0.85);` + LAMP_POOL
     : `float hf = 1.0 - smoothstep(0.6, ${fadeTop.toFixed(1)}, vBakePos.y);
        float sv = mix(1.0, bk.r, hf);
        reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv;
@@ -153,8 +157,8 @@ function addGroundBake(m, kind = 'ground', fadeTop = 4.5) {
       '#include <lights_fragment_end>', `#include <lights_fragment_end>
       vec2 bkUV = vec2((vBakePos.x - bakeRect.x) / bakeRect.y, (-vBakePos.z - bakeRect.z) / bakeRect.w);
       if (all(greaterThan(bkUV, vec2(0.0))) && all(lessThan(bkUV, vec2(1.0)))) {
-        vec2 bk = texture2D(bakeMap, bkUV).rg;
-        if (bk.g < 0.04) bk = vec2(1.0);   // texel was inside a raised surface (plaza deck, footprints): no data
+        vec3 bk3 = texture2D(bakeMap, bkUV).rgb; vec2 bk = bk3.rg; float lampB = bk3.b;
+        if (bk.g < 0.04) { bk = vec2(1.0); lampB = 0.0; }   // texel was inside a raised surface (plaza deck, footprints): no data
         ${body}
       }`);
   };
@@ -190,11 +194,13 @@ gtao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.2, thickness: 3, scal
 gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
 gtao.blendIntensity = 0.85;
 composer.addPass(gtao);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.35, 3.0);   // only emissive lamps exceed 3.0   // glow of lanterns / shop windows
+composer.addPass(bloom);
 composer.addPass(new OutputPass());
 // Final grade in display space, matched to the Cycles stills (AgX Medium High Contrast look):
 // contrast around mid-grey, saturation, white balance.
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, contrast: { value: 1.02 }, saturation: { value: 1.25 }, tint: { value: new THREE.Vector3(1.05, 1.0, 0.93) }, lift: { value: 0.0 } },
+  uniforms: { tDiffuse: { value: null }, contrast: { value: 1.07 }, saturation: { value: 1.38 }, tint: { value: new THREE.Vector3(1.04, 1.0, 0.94) }, lift: { value: 0.0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, saturation, lift; uniform vec3 tint; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb * tint;
@@ -258,8 +264,11 @@ const MATS = {
   Metal_Dark: { roughness: 0.4, metalness: 0.8 },
   Water: { normal: ['water_n.jpg', 10, 0.35], roughness: 0.04, metalness: 0.1, color: 0x1f3b40, env: 1.4 },
   Tree_A: { roughness: 1, color: 0x22381a },
-  Glass_Shop: { emissiveIntensity: 1.6 },
-  Lantern_Light: { emissiveIntensity: 0.8 },
+  Glass_Shop: { emissiveIntensity: 1.2 },
+  Lantern_Light: { emissiveIntensity: 9.0 },
+  Limestone: plaster(2, 0.62),
+  Zinc_Roof: { roughness: 0.45, metalness: 0.6, env: 0.6 },
+  Awning_Beige: { roughness: 0.9 }, Awning_Dark: { roughness: 0.85 },
 };
 
 // Window glass with a fake interior (as in the Cycles stills): per-window curtains / dark rooms / a few lit rooms
@@ -290,7 +299,30 @@ windowMat.onBeforeCompile = (s) => {
 // positive offset pushes a surface back, negative pulls it forward.
 const LAYER_OFFSET = { Ground_Urban: 4, Grass: 1, Grass_Dark: 0, Sidewalk: -1, Paving_Plaza: -2, Water: -2, Asphalt: -3, Lane_White: -5 };
 let waterNormal = null;
+// Polished stone, varnished wood and metals get a clear-coat layer so they pick up sharp sky reflections
+// like the Cycles render (columns, steps, doors, lanterns, railings).
+const PHYS = {
+  Marble_Dark: { clearcoat: 1.0, clearcoatRoughness: 0.04, env: 1.4 }, Marble_Cream: { clearcoat: 0.8, clearcoatRoughness: 0.06 },
+  Granite_Black: { clearcoat: 0.7, clearcoatRoughness: 0.08 }, Wood_Door: { clearcoat: 0.6, clearcoatRoughness: 0.12 },
+  Lamp_Gold: { clearcoat: 0.3, env: 1.5 }, Frame_Bronze: { env: 1.3 }, Metal_Dark: { clearcoat: 0.5, clearcoatRoughness: 0.2 },
+};
+const physCache = new Map();
+function toPhysical(m, extra) {
+  const key = m.uuid; if (physCache.has(key)) return physCache.get(key);
+  const p = new THREE.MeshPhysicalMaterial();
+  for (const k of ['name', 'map', 'normalMap', 'roughnessMap', 'roughness', 'metalness', 'emissive', 'emissiveMap', 'emissiveIntensity',
+    'envMapIntensity', 'vertexColors', 'side', 'transparent', 'opacity', 'alphaTest']) {
+    const v = m[k]; p[k] = v && v.isColor ? v.clone() : v;
+  }
+  p.color.copy(m.color); if (m.normalScale) p.normalScale.copy(m.normalScale);
+  p.clearcoat = extra.clearcoat ?? 0; p.clearcoatRoughness = extra.clearcoatRoughness ?? 0.1;
+  if (extra.env) p.envMapIntensity = extra.env;
+  p.userData = { ...m.userData, upgraded: true };
+  physCache.set(key, p);
+  return p;
+}
 function upgradeMaterial(m) {
+  if (m && physCache.has(m.uuid)) return physCache.get(m.uuid);
   if (!m || m.userData.upgraded) return m;
   const base = m.name.replace(/\.\d+$/, '');
   if (base === 'Window_Dark') return windowMat;
@@ -299,7 +331,7 @@ function upgradeMaterial(m) {
   m.envMapIntensity = 1.0;
   if (LAYER_OFFSET[base] !== undefined) {
     m.polygonOffset = true; m.polygonOffsetFactor = LAYER_OFFSET[base]; m.polygonOffsetUnits = LAYER_OFFSET[base] * 2;
-    if (BAKED) addGroundBake(m);
+    addGroundBake(m);
   }
   if (!cfg) return m;
   if (cfg.white) m.color.set(0xffffff);
@@ -317,6 +349,7 @@ function upgradeMaterial(m) {
   if (cfg.env) m.envMapIntensity = cfg.env;
   if (cfg.emissiveIntensity) m.emissiveIntensity = cfg.emissiveIntensity;
   m.needsUpdate = true;
+  if (PHYS[base]) return toPhysical(m, PHYS[base]);
   return m;
 }
 const NO_CAST = /^(Ground|Roads_Ground|Lake_|Trees_Far|Plaza_Central|BG_Merged|BG_LowRise|Rail_Viaduct)/;
@@ -646,7 +679,7 @@ async function init() {
   // Desktop and mobile share the instanced pipeline (≈ 1 draw call per house type / LOD / material instead of
   // one per house). Mobile switches to lighter LODs sooner.
   const [ctx, hs, data] = await Promise.all([load('context.glb'), load('houses_lod.glb'), getJSON('houses_instances.json')]);
-  if (MOBILE) data.lodDistances = [0, 110, 600];
+  data.lodDistances = MOBILE ? [0, 150, 600] : [0, 320, 1200];   // LOD1 now mirrors LOD0 (same builder, simplified details)
   prepare(ctx.scene); prepare(hs.scene); scene.add(ctx.scene);
   buildHouses(hs.scene, data);
   const [lib, vc] = await Promise.all([tc, veg]);
