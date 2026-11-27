@@ -17,7 +17,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 const ASSETS = './assets/';
 const TEX = ASSETS + 'tex/';
-const VER = '?v=13';   // bump after every export so browsers never mix cached and new assets
+const VER = '?v=16';   // bump after every export so browsers never mix cached and new assets
 const params = new URLSearchParams(location.search);
 const MOBILE = params.has('mobile') || (params.get('mode') !== 'desktop' && matchMedia('(pointer: coarse)').matches);
 let HIGH = params.get('q') ? params.get('q') === 'high' : !MOBILE;
@@ -120,7 +120,7 @@ function updateSun() { if (csm) csm.update(); }
 const BAKE_RECT = new THREE.Vector4(-175, 470, -185, 370);   // x0, width, y0, height
 const bakeUniforms = { bakeMap: { value: null }, bakeRect: { value: BAKE_RECT } };
 {
-  new THREE.TextureLoader().load(TEX + 'bake_ground.jpg' + VER, (t) => {
+  new THREE.TextureLoader().load(TEX + 'bake_ground.webp' + VER, (t) => {
     t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; bakeUniforms.bakeMap.value = t;
   });
 }
@@ -235,34 +235,34 @@ function tex(file, tileX, tileY = tileX, srgb = true) {
   t.needsUpdate = true;
   return t;
 }
-const plaster = (tile, rough = 0.88) => ({ map: ['plaster.jpg', tile], normal: ['plaster_n.jpg', tile, 0.35], roughness: rough });
+const plaster = (tile, rough = 0.88) => ({ map: ['plaster.webp', tile], normal: ['plaster_n.webp', tile, 0.35], roughness: rough });
 const MATS = {
   Wall_Cream: plaster(3), Wall_White: plaster(3), Trim_White: plaster(2, 0.7), Concrete: plaster(3), Podium_Pink: plaster(3),
-  Roof_Tile_Black: { map: ['roof_tile.jpg', 2.2], normal: ['roof_tile_n.jpg', 2.2, 0.8], roughness: 0.72, white: true, env: 0.45 },
-  Roof_Slate: { map: ['roof_tile.jpg', 2.2], normal: ['roof_tile_n.jpg', 2.2, 0.6], roughness: 0.65, white: true, env: 0.5 },
-  Roof_Dark: { map: ['asphalt.jpg', 4], roughness: 0.85 },
-  Roof_Red: { normal: ['roof_tile_n.jpg', 2.2, 0.6], roughness: 0.75 },
-  Asphalt: { map: ['asphalt.jpg', 6], normal: ['asphalt_n.jpg', 6, 0.5], roughness: 0.9, white: true },
-  Grass: { map: ['grass.jpg', 9], normal: ['grass_n.jpg', 9, 0.6], roughness: 0.95, white: true },
-  Grass_Dark: { map: ['grass.jpg', 9], normal: ['grass_n.jpg', 9, 0.6], roughness: 0.95, white: true },
-  Ground_Urban: { map: ['grass.jpg', 30], roughness: 0.95 },
-  Sidewalk: { map: ['pavers.jpg', 2], normal: ['pavers_n.jpg', 2, 0.6], roughness: 0.85, white: true },
-  Paving_Plaza: { map: ['pavers.jpg', 3.2], normal: ['pavers_n.jpg', 3.2, 0.6], roughness: 0.8 },
-  Granite_Black: { map: ['granite_black.jpg', 0.6], roughness: 0.25, white: true },
-  Marble_Dark: { map: ['marble_dark.jpg', 0.9], roughness: 0.12, white: true },
-  Marble_Cream: { map: ['marble_cream.jpg', 1.2], roughness: 0.18, white: true },
-  Stone_Split: { map: ['stone_split_gray.jpg', 1.2], normal: ['pavers_n.jpg', 1.2, 0.8], roughness: 0.85, white: true },
-  Wood_Door: { map: ['wood_mahogany.jpg', 1.0], roughness: 0.4, white: true },
-  Lamp_Gold: { map: ['metal_gold.jpg', 0.3], roughness: 0.3, metalness: 1, white: true },
+  Roof_Tile_Black: { map: ['roof_tile.webp', 2.2], normal: ['roof_tile_n.webp', 2.2, 0.8], roughness: 0.72, white: true, env: 0.45 },
+  Roof_Slate: { map: ['roof_tile.webp', 2.2], normal: ['roof_tile_n.webp', 2.2, 0.6], roughness: 0.65, white: true, env: 0.5 },
+  Roof_Dark: { map: ['asphalt.webp', 4], roughness: 0.85 },
+  Roof_Red: { normal: ['roof_tile_n.webp', 2.2, 0.6], roughness: 0.75 },
+  Asphalt: { map: ['asphalt.webp', 6], normal: ['asphalt_n.webp', 6, 0.5], roughness: 0.9, white: true },
+  Grass: { map: ['grass.webp', 9], normal: ['grass_n.webp', 9, 0.6], roughness: 0.95, white: true },
+  Grass_Dark: { map: ['grass.webp', 9], normal: ['grass_n.webp', 9, 0.6], roughness: 0.95, white: true },
+  Ground_Urban: { map: ['grass.webp', 30], roughness: 0.95 },
+  Sidewalk: { map: ['pavers.webp', 2], normal: ['pavers_n.webp', 2, 0.6], roughness: 0.85, white: true },
+  Paving_Plaza: { map: ['pavers.webp', 3.2], normal: ['pavers_n.webp', 3.2, 0.6], roughness: 0.8 },
+  Granite_Black: { map: ['granite_black.webp', 0.6], roughness: 0.25, white: true },
+  Marble_Dark: { map: ['marble_dark.webp', 0.9], roughness: 0.12, white: true },
+  Marble_Cream: { map: ['marble_cream.webp', 1.2], roughness: 0.18, white: true },
+  Stone_Split: { map: ['stone_split_gray.webp', 1.2], normal: ['pavers_n.webp', 1.2, 0.8], roughness: 0.85, white: true },
+  Wood_Door: { map: ['wood_mahogany.webp', 1.0], roughness: 0.4, white: true },
+  Lamp_Gold: { map: ['metal_gold.webp', 0.3], roughness: 0.3, metalness: 1, white: true },
   Gold_Trim: { roughness: 0.28, metalness: 1 },
-  Bldg_Beige: { map: ['facade.jpg', 3.6, 6.6], rough: ['facade_rough.jpg', 3.6, 6.6], roughness: 1, metalness: 0.15 },
-  Bldg_Gray: { map: ['facade.jpg', 3.6, 6.6], rough: ['facade_rough.jpg', 3.6, 6.6], roughness: 1, metalness: 0.15 },
-  Bldg_Haze: { map: ['facade.jpg', 3.6, 6.6], roughness: 0.8 },
+  Bldg_Beige: { map: ['facade.webp', 3.6, 6.6], rough: ['facade_rough.webp', 3.6, 6.6], roughness: 1, metalness: 0.15 },
+  Bldg_Gray: { map: ['facade.webp', 3.6, 6.6], rough: ['facade_rough.webp', 3.6, 6.6], roughness: 1, metalness: 0.15 },
+  Bldg_Haze: { map: ['facade.webp', 3.6, 6.6], roughness: 0.8 },
   Glass_Tower: { roughness: 0.05, metalness: 0.6, env: 1.6 },
   Glass_Blue: { roughness: 0.05, metalness: 0.7, env: 1.6 },
   Frame_Bronze: { roughness: 0.35, metalness: 0.85 },
   Metal_Dark: { roughness: 0.4, metalness: 0.8 },
-  Water: { normal: ['water_n.jpg', 10, 0.35], roughness: 0.04, metalness: 0.1, color: 0x1f3b40, env: 1.4 },
+  Water: { normal: ['water_n.webp', 10, 0.35], roughness: 0.04, metalness: 0.1, color: 0x1f3b40, env: 1.4 },
   Tree_A: { roughness: 1, color: 0x22381a },
   Glass_Shop: { emissiveIntensity: 1.2 },
   Lantern_Light: { emissiveIntensity: 9.0 },
@@ -288,10 +288,10 @@ windowMat.onBeforeCompile = (s) => {
     ` + s.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
       float wh = winHash();
-      vec3 wc = wh < 0.30 ? vec3(0.025) : wh < 0.55 ? vec3(0.42, 0.37, 0.30) : wh < 0.75 ? vec3(0.06, 0.05, 0.045) : wh < 0.92 ? vec3(0.66, 0.64, 0.58) : vec3(0.5, 0.44, 0.36);
+      vec3 wc = wh < 0.35 ? vec3(0.022, 0.024, 0.028) : wh < 0.6 ? vec3(0.20, 0.17, 0.13) : wh < 0.8 ? vec3(0.05, 0.045, 0.04) : wh < 0.95 ? vec3(0.26, 0.24, 0.21) : vec3(0.32, 0.27, 0.21);   // curtains kept darker than the sky
       diffuseColor.rgb = wc * (0.8 + 0.2 * sin((vWPos.x + vWPos.z) * 14.0));`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      if (winHash() > 0.92) totalEmissiveRadiance += vec3(1.0, 0.72, 0.45) * 1.2;`);
+      if (winHash() > 0.95) totalEmissiveRadiance += vec3(1.0, 0.72, 0.45) * 1.0;`);
 };
 
 // Ground layers sit only 1-6 cm apart (ground 0, grass 0.05-0.06, paving 0.08, asphalt 0.11-0.14, lane paint +0.005).
@@ -383,7 +383,7 @@ const leafMats = {};
 function leafMaterial(name) {
   if (leafMats[name]) return leafMats[name];
   const m = new THREE.MeshStandardMaterial({
-    map: tex(name === 'Leaf_B' ? 'leaf_cluster_b.png' : 'leaf_cluster_a.png', 1),
+    map: tex(name === 'Leaf_B' ? 'leaf_cluster_b.webp' : 'leaf_cluster_a.webp', 1),
     alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75, metalness: 0,
   });
   m.onBeforeCompile = (s) => {   // cheap translucency: brighten back-lit leaves
@@ -498,23 +498,29 @@ function buildCars(lib, list) {
 
 // ---------- houses: one InstancedMesh per (type, LOD level, material part); LOD chosen per house on the CPU
 const houses = [];
-const houseSets = {};
+const houseSets = {};          // "type|cell" -> [level][part] InstancedMesh
 let houseDist = [0, 220, 1200];
+const HOUSE_CELL = 1e6;        // one group per house type: grouping by cell cost more draw calls than it saved on mobile
+// Each instance may carry "c": the centre used for LOD and culling (shophouse rows are split into ~30 m
+// segments that share the row's transform but sit at different places along it).
 function buildHouses(lib, data) {
   houseDist = data.lodDistances;
   for (const it of data.instances) {
     const pos = new THREE.Vector3().fromArray(it.p);
+    const centre = it.c ? new THREE.Vector3().fromArray(it.c) : pos.clone();
     const matrix = new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromAxisAngle(_Y, it.ry), new THREE.Vector3(1, 1, 1));
-    houses.push({ name: it.name, type: it.type, pos, matrix, level: -1 });
+    const key = `${it.type}|${Math.floor(centre.x / HOUSE_CELL)}|${Math.floor(centre.z / HOUSE_CELL)}`;
+    houses.push({ name: it.name, type: it.type, key, pos: centre, matrix, level: -1 });
   }
   const counts = {};
-  houses.forEach((h) => { counts[h.type] = (counts[h.type] || 0) + 1; });
-  for (const type of Object.keys(counts)) {
-    houseSets[type] = [0, 1, 2].map((lvl) => {
+  houses.forEach((h) => { counts[h.key] = (counts[h.key] || 0) + 1; });
+  for (const key of Object.keys(counts)) {
+    const type = key.split('|')[0];
+    houseSets[key] = [0, 1, 2].map((lvl) => {
       const src = lib.getObjectByName(`${type}_LOD${lvl}`);
       if (!src) return [];
       return templateParts(src).map(([geo, mat, local]) => {
-        const im = new THREE.InstancedMesh(geo, mat, counts[type]);
+        const im = new THREE.InstancedMesh(geo, mat, counts[key]);
         im.count = 0; im.castShadow = true; im.receiveShadow = true;
         im.userData = { local, order: [] };
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -527,17 +533,17 @@ function buildHouses(lib, data) {
 }
 const _hm = new THREE.Matrix4();
 function updateHouseLOD(force = false) {
-  let changed = force;
+  const dirty = new Set();
   for (const h of houses) {
     const d = camera.position.distanceTo(h.pos);
     let lvl = 0;
     for (let i = 1; i < houseDist.length; i++) if (d >= houseDist[i] * (h.level >= i ? 0.95 : 1.0)) lvl = i;
-    if (lvl !== h.level) { h.level = lvl; changed = true; }
+    if (force || lvl !== h.level) { h.level = lvl; dirty.add(h.key); }
   }
-  if (!changed) return;
-  for (const [type, levels] of Object.entries(houseSets)) {
+  for (const key of dirty) {
+    const levels = houseSets[key];
     levels.forEach((parts, lvl) => {
-      const bucket = houses.filter((h) => h.type === type && h.level === lvl);
+      const bucket = houses.filter((h) => h.key === key && h.level === lvl);
       parts.forEach((im) => {
         bucket.forEach((h, k) => im.setMatrixAt(k, _hm.multiplyMatrices(h.matrix, im.userData.local)));
         im.count = bucket.length; im.userData.order = bucket;
@@ -553,24 +559,24 @@ function updateHouseLOD(force = false) {
 // past the villas -> round the south-west shophouse corner -> north along the shophouse street -> climb back.
 const PC = [45, 4, 0];                                     // plaza centre
 const orbit = (deg, r = 120, h = 58) => [PC[0] + r * Math.cos(deg * Math.PI / 180), h, PC[2] + r * Math.sin(deg * Math.PI / 180)];
-const TOUR = [
-  // opening: high over the east end of Ngoc Lan street, straight dive into it (~4 s)
-  [[45, 55, -25], [0, 4, 11], 28],
+const TOUR = [   // stays inside the project: only the detailed streets
+  [[45, 55, -25], [0, 4, 11], 28],                         // opening: high over the east end of Ngoc Lan, dive in (~4.5 s)
   [[28, 22, 4], [-10, 5, 11], 18],
-  [[14, 7, 11], [-30, 5, 11], 9],                          // in Ngoc Lan street: duplex row right, villas left
+  [[14, 7, 11], [-30, 5, 11], 9],                          // Ngoc Lan: duplex row right, detached villas left
   [[-20, 6.5, 11], [-70, 5, 11], 7.5],
   [[-60, 6.5, 11], [-110, 5, 11], 7.5],
-  [[-92, 6.5, 11], [-100, 5, 40], 7],                      // turn south into the street west of the plaza
+  [[-92, 6.5, 11], [-100, 5, 40], 7],                      // south along the street west of the plaza
   [[-100, 6.8, 30], [-100, 5, 80], 7.5],
   [[-100, 6.8, 72], [-100, 5, 118], 7.5],
-  [[-102, 7, 112], [-140, 6, 124], 7],                     // west along Hoa Sua Trang
-  [[-125, 8, 122], [-141, 8, 129], 6.5],                   // chamfered corner of the LK1 shophouse row ahead
-  [[-158, 9, 118], [-150, 8, 60], 6.5],                    // round the corner, along the shop fronts
-  [[-162, 10, 70], [-150, 8, 10], 7.5],
-  [[-162, 12, 15], [-130, 10, -20], 9],
-  [[-120, 40, -10], [-40, 0, 67], 14],                     // climb, plaza ahead
-  [[-30, 58, -35], [-40, 0, 60], 16],
-  [[25, 62, -45], [0, 4, 11], 20],                         // back to the start
+  [[-98, 7, 112], [-60, 5, 124], 7],                       // east along Hoa Sua Trang: villas 04 left, duplex 06B right
+  [[-70, 6.5, 122], [-20, 5, 122], 7.5],
+  [[-30, 6.5, 122], [10, 5, 122], 7.5],
+  [[2, 7, 128], [20, 6, 108], 7],                          // round the roundabout, turn north
+  [[23.5, 8, 106], [22, 7, 70], 7],                        // President street: President villas on the right
+  [[23.5, 8, 75], [22, 7, 40], 7.5],
+  [[23.5, 9, 42], [21, 8, 5], 7.5],
+  [[24, 11, 18], [20, 8, -10], 8],
+  [[32, 30, -5], [0, 4, 11], 14],                          // climb back to the start
 ];
 const tour = (() => {
   const P = TOUR.map((k) => new THREE.Vector3(...k[0]));
@@ -679,7 +685,7 @@ async function init() {
   // Desktop and mobile share the instanced pipeline (≈ 1 draw call per house type / LOD / material instead of
   // one per house). Mobile switches to lighter LODs sooner.
   const [ctx, hs, data] = await Promise.all([load('context.glb'), load('houses_lod.glb'), getJSON('houses_instances.json')]);
-  data.lodDistances = MOBILE ? [0, 150, 600] : [0, 320, 1200];   // LOD1 now mirrors LOD0 (same builder, simplified details)
+  data.lodDistances = MOBILE ? [0, 85, 600] : [0, 320, 1200];   // phone: a baluster is ~1-2 px at 85 m; LOD1 keeps the same massing and facade
   prepare(ctx.scene); prepare(hs.scene); scene.add(ctx.scene);
   buildHouses(hs.scene, data);
   const [lib, vc] = await Promise.all([tc, veg]);
