@@ -15,7 +15,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const ASSETS = './assets/';
 const TEX = ASSETS + 'tex/';
-const VER = '?v=9';   // bump after every export so browsers never mix cached and new assets
+const VER = '?v=10';   // bump after every export so browsers never mix cached and new assets
 const params = new URLSearchParams(location.search);
 const MOBILE = params.has('mobile') || (params.get('mode') !== 'desktop' && matchMedia('(pointer: coarse)').matches);
 let HIGH = params.get('q') ? params.get('q') === 'high' : !MOBILE;
@@ -25,7 +25,9 @@ const BAKED = !HIGH;
 
 // ---------- renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, HIGH ? 1.75 : 1));
+// Phones have 2-3x screens: rendering at 1x was the main source of jaggies. Baked mode is cheap enough for 2x.
+const PIXEL_RATIO = Math.min(devicePixelRatio, HIGH ? 1.75 : (MOBILE ? 2 : 1.5));
+renderer.setPixelRatio(PIXEL_RATIO);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.25;
@@ -125,8 +127,22 @@ const WORLD_POS_VS = `
     bkW = instanceMatrix * bkW;
   #endif
   vBakePos = (modelMatrix * bkW).xyz;`;
-function addGroundBake(m) {      // multiply direct light by the baked shadow, ambient by the baked AO
+// Baked sun visibility is applied to the sun (direct) term only, AO to the sky/ambient (indirect) term only.
+//  kind 'ground': full lightmap on paving, roads, grass.
+//  kind 'object': houses, cars, lamps, bushes, trees. They stand in the same shadows as the ground under them,
+//  so they read the lightmap at their own x/z. The effect fades out with height (0.6 m to fadeTop), because a high
+//  point on a wall or a canopy can see the sun even when the ground below it is in shade.
+function addGroundBake(m, kind = 'ground', fadeTop = 4.5) {
+  if (!BAKED || m.userData.bake) return;
+  m.userData.bake = kind;
   const own = m.onBeforeCompile;
+  const body = kind === 'ground'
+    ? `reflectedLight.directDiffuse *= bk.r; reflectedLight.directSpecular *= bk.r;
+       reflectedLight.indirectDiffuse *= mix(1.0, bk.g, 0.85);`
+    : `float hf = 1.0 - smoothstep(0.6, ${fadeTop.toFixed(1)}, vBakePos.y);
+       float sv = mix(1.0, bk.r, hf);
+       reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv;
+       reflectedLight.indirectDiffuse *= mix(1.0, bk.g, 0.6 * hf);`;
   m.onBeforeCompile = (s, r) => {
     if (own && own !== THREE.Material.prototype.onBeforeCompile) own(s, r);
     Object.assign(s.uniforms, bakeUniforms);
@@ -137,12 +153,12 @@ function addGroundBake(m) {      // multiply direct light by the baked shadow, a
       if (all(greaterThan(bkUV, vec2(0.0))) && all(lessThan(bkUV, vec2(1.0)))) {
         vec2 bk = texture2D(bakeMap, bkUV).rg;
         if (bk.g < 0.04) bk = vec2(1.0);   // texel was inside a raised surface (plaza deck, footprints): no data
-        reflectedLight.directDiffuse *= bk.r; reflectedLight.directSpecular *= bk.r;
-        reflectedLight.indirectDiffuse *= mix(1.0, bk.g, 0.85);
+        ${body}
       }`);
   };
   const key = m.customProgramCacheKey.bind(m);
-  m.customProgramCacheKey = () => key() + '|gbake';
+  m.customProgramCacheKey = () => key() + '|bake-' + kind;
+  m.needsUpdate = true;
 }
 function addVertexAO(m) {        // Cycles AO stored in COLOR_0: darkens ambient light in creases (not the albedo)
   if (m.userData.vao) return;
@@ -154,8 +170,7 @@ function addVertexAO(m) {        // Cycles AO stored in COLOR_0: darkens ambient
     s.vertexShader = 'attribute vec3 color;\nvarying float vAO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAO = color.r;');
     s.fragmentShader = 'varying float vAO;\n' + s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       reflectedLight.indirectDiffuse *= vAO;
-      reflectedLight.indirectSpecular *= mix(1.0, vAO, 0.6);
-      reflectedLight.directDiffuse *= mix(1.0, vAO, ${BAKED ? '0.45' : '0.2'});`);
+      reflectedLight.indirectSpecular *= mix(1.0, vAO, 0.6);`);   // AO never blocks the sun itself
   };
   const key = m.customProgramCacheKey.bind(m);
   m.customProgramCacheKey = () => key() + '|vao';
@@ -163,7 +178,10 @@ function addVertexAO(m) {        // Cycles AO stored in COLOR_0: darkens ambient
 }
 
 // ---------- post-processing
-const composer = new EffectComposer(renderer);
+// 4x MSAA on the scene render target (WebGL2): geometric edges + alpha-to-coverage on leaves. Tile-based phone
+// GPUs resolve MSAA almost for free. SMAA is only added on desktop on top of it.
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * PIXEL_RATIO, innerHeight * PIXEL_RATIO,
+  { samples: 4, type: THREE.HalfFloatType }));
 composer.addPass(new RenderPass(scene, camera));
 const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
 gtao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.2, thickness: 3, scale: 1.2, samples: 12 });
@@ -171,11 +189,10 @@ gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings
 gtao.blendIntensity = 0.85;
 composer.addPass(gtao);
 composer.addPass(new OutputPass());
-const smaa = new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
-composer.addPass(smaa);
+if (!MOBILE) composer.addPass(new SMAAPass(innerWidth * PIXEL_RATIO, innerHeight * PIXEL_RATIO));
 function applyQuality() {
   gtao.enabled = !BAKED;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, HIGH ? 1.75 : 1));
+  renderer.setPixelRatio(PIXEL_RATIO); composer.setPixelRatio(PIXEL_RATIO);
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
   treeChunks.forEach((ch) => { ch.state = null; });
   updateTreeLOD();
@@ -294,7 +311,7 @@ function prepare(root) {
     if (Array.isArray(o.material)) o.material = o.material.map(upgradeMaterial);
     else o.material = upgradeMaterial(o.material);
     const mats = Array.isArray(o.material) ? o.material : [o.material];
-    if (o.geometry.attributes.color) mats.forEach((m) => { if (m.vertexColors) addVertexAO(m); });
+    if (o.geometry.attributes.color) mats.forEach((m) => { if (m.vertexColors) { addVertexAO(m); addGroundBake(m, 'object', 5.0); } });
     const top = o.parent && o.parent.type !== 'Scene' && o.parent.parent ? o.parent : o;
     o.receiveShadow = true;
     o.castShadow = !NO_CAST.test(o.name) && !NO_CAST.test(top.name);
@@ -319,15 +336,17 @@ function leafMaterial(name) {
   if (leafMats[name]) return leafMats[name];
   const m = new THREE.MeshStandardMaterial({
     map: tex(name === 'Leaf_B' ? 'leaf_cluster_b.png' : 'leaf_cluster_a.png', 1),
-    alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, metalness: 0,
+    alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75, metalness: 0,
   });
   m.onBeforeCompile = (s) => {   // cheap translucency: brighten back-lit leaves
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
       '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * 0.18;');
   };
+  addGroundBake(m, 'object', 6.0);
   return (leafMats[name] = m);
 }
 const barkMat = new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.95 });
+addGroundBake(barkMat, 'object', 6.0);
 function templateParts(root) {          // flatten a glTF node into [geometry, material, localMatrix]
   const parts = [];
   root.updateMatrixWorld(true);
@@ -344,6 +363,7 @@ function instancedFrom(lib, tmplName, items, { shadow = true, foliage = true } =
   return templateParts(tmpl).map(([geo, mat, local]) => {
     const isLeaf = /Leaf/.test(mat.name);
     const material = foliage ? (isLeaf ? leafMaterial(mat.name.replace(/\.\d+$/, '')) : barkMat) : mat;
+    if (!foliage) addGroundBake(material, 'object', 4.5);   // lamp posts
     const im = new THREE.InstancedMesh(geo, material, items.length);
     items.forEach((t, k) => {
       _p.set(t[0], t[1], t[2]); _q.setFromAxisAngle(_Y, t[4] ?? 0); _s.setScalar(t[3] ?? 1);
@@ -414,6 +434,7 @@ function buildCars(lib, list) {
       let material = mat;
       if (isPaint) material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.06 });
       else if (/Car_Glass/.test(mat.name)) { material = mat.clone(); material.roughness = 0.03; material.envMapIntensity = 2; }
+      addGroundBake(material, 'object', 2.0);                 // cars sit fully inside ground shadows
       const im = new THREE.InstancedMesh(geo, material, items.length);
       items.forEach((c, k) => {
         _p.set(c[0], c[1], c[2]); _q.setFromAxisAngle(_Y, c[3]); _s.set(1, 1, 1);
@@ -485,10 +506,10 @@ function updateHouseLOD(force = false) {
 const PC = [45, 4, 0];                                     // plaza centre
 const orbit = (deg, r = 120, h = 58) => [PC[0] + r * Math.cos(deg * Math.PI / 180), h, PC[2] + r * Math.sin(deg * Math.PI / 180)];
 const TOUR = [
-  [orbit(160), PC, 16], [orbit(120), PC, 16], [orbit(80), PC, 16], [orbit(40), PC, 16],
-  [orbit(0), PC, 16], [orbit(-40), PC, 15],
-  [[150, 30, -128], [160, 6, -60], 12],                    // dive towards the north end of the villa street
-  [[160, 7, -108], [160, 5, -40], 8],
+  // opening: high view over the villa blocks, straight dive into the villa street (~4 s)
+  [[145, 52, -185], [160, 4, -70], 28],
+  [[154, 22, -140], [160, 5, -55], 18],
+  [[160, 7, -108], [160, 5, -40], 9],                      // in the street
   [[160, 6.5, -40], [160, 5, 30], 7.5],
   [[160, 6.5, 40], [160, 5, 110], 7.5],
   [[160, 6.5, 112], [140, 5, 160], 7],                     // start turning west
@@ -499,7 +520,9 @@ const TOUR = [
   [[-138, 9, 140], [-128, 10, 95], 6.5],                   // round the corner, looking along the shop fronts
   [[-146, 10, 100], [-142, 9, 30], 7.5],                   // north along the shophouse street
   [[-146, 13, 55], [-100, 12, 10], 9],
-  [[-118, 38, 48], PC, 16],                                // climb back to the orbit
+  [[-118, 38, 48], PC, 14],                                // climb, plaza ahead
+  [[-20, 58, 20], PC, 16],                                 // pass beside the plaza
+  [[80, 62, -110], [160, 4, -90], 20],                     // back towards the start, looking at the villa street
 ];
 const tour = (() => {
   const P = TOUR.map((k) => new THREE.Vector3(...k[0]));
