@@ -17,7 +17,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 const ASSETS = './assets/';
 const TEX = ASSETS + 'tex/';
-const VER = '?v=14';   // bump after every export so browsers never mix cached and new assets
+const VER = '?v=13';   // bump after every export so browsers never mix cached and new assets
 const params = new URLSearchParams(location.search);
 const MOBILE = params.has('mobile') || (params.get('mode') !== 'desktop' && matchMedia('(pointer: coarse)').matches);
 let HIGH = params.get('q') ? params.get('q') === 'high' : !MOBILE;
@@ -120,7 +120,7 @@ function updateSun() { if (csm) csm.update(); }
 const BAKE_RECT = new THREE.Vector4(-175, 470, -185, 370);   // x0, width, y0, height
 const bakeUniforms = { bakeMap: { value: null }, bakeRect: { value: BAKE_RECT } };
 {
-  new THREE.TextureLoader().load(TEX + (MOBILE ? 'bake_ground_m.webp' : 'bake_ground.webp') + VER, (t) => {
+  new THREE.TextureLoader().load(TEX + 'bake_ground.jpg' + VER, (t) => {
     t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; bakeUniforms.bakeMap.value = t;
   });
 }
@@ -235,37 +235,37 @@ function tex(file, tileX, tileY = tileX, srgb = true) {
   t.needsUpdate = true;
   return t;
 }
-const plaster = (tile, rough = 0.88) => ({ map: ['plaster.webp', tile], normal: ['plaster_n.webp', tile, 0.35], roughness: rough });
+const plaster = (tile, rough = 0.88) => ({ map: ['plaster.jpg', tile], normal: ['plaster_n.jpg', tile, 0.35], roughness: rough });
 const MATS = {
   Wall_Cream: plaster(3), Wall_White: plaster(3), Trim_White: plaster(2, 0.7), Concrete: plaster(3), Podium_Pink: plaster(3),
-  Roof_Tile_Black: { map: ['roof_tile.webp', 2.2], normal: ['roof_tile_n.webp', 2.2, 0.8], roughness: 0.72, white: true, env: 0.45 },
-  Roof_Slate: { map: ['roof_tile.webp', 2.2], normal: ['roof_tile_n.webp', 2.2, 0.6], roughness: 0.65, white: true, env: 0.5 },
-  Roof_Dark: { map: ['asphalt.webp', 4], roughness: 0.85 },
-  Roof_Red: { normal: ['roof_tile_n.webp', 2.2, 0.6], roughness: 0.75 },
-  Asphalt: { map: ['asphalt.webp', 6], normal: ['asphalt_n.webp', 6, 0.5], roughness: 0.9, white: true },
-  Grass: { map: ['grass.webp', 9], normal: ['grass_n.webp', 9, 0.6], roughness: 0.95, white: true },
-  Grass_Dark: { map: ['grass.webp', 9], normal: ['grass_n.webp', 9, 0.6], roughness: 0.95, white: true },
-  Ground_Urban: { map: ['grass.webp', 30], roughness: 0.95 },
-  Sidewalk: { map: ['pavers.webp', 2], normal: ['pavers_n.webp', 2, 0.6], roughness: 0.85, white: true },
-  Paving_Plaza: { map: ['pavers.webp', 3.2], normal: ['pavers_n.webp', 3.2, 0.6], roughness: 0.8 },
-  Granite_Black: { map: ['granite_black.webp', 0.6], roughness: 0.25, white: true },
-  Marble_Dark: { map: ['marble_dark.webp', 0.9], roughness: 0.12, white: true },
-  Marble_Cream: { map: ['marble_cream.webp', 1.2], roughness: 0.18, white: true },
-  Stone_Split: { map: ['stone_split_gray.webp', 1.2], normal: ['pavers_n.webp', 1.2, 0.8], roughness: 0.85, white: true },
-  Wood_Door: { map: ['wood_mahogany.webp', 1.0], roughness: 0.4, white: true },
-  Lamp_Gold: { map: ['metal_gold.webp', 0.3], roughness: 0.3, metalness: 1, white: true },
+  Roof_Tile_Black: { map: ['roof_tile.jpg', 2.2], normal: ['roof_tile_n.jpg', 2.2, 0.8], roughness: 0.72, white: true, env: 0.45 },
+  Roof_Slate: { map: ['roof_tile.jpg', 2.2], normal: ['roof_tile_n.jpg', 2.2, 0.6], roughness: 0.65, white: true, env: 0.5 },
+  Roof_Dark: { map: ['asphalt.jpg', 4], roughness: 0.85 },
+  Roof_Red: { normal: ['roof_tile_n.jpg', 2.2, 0.6], roughness: 0.75 },
+  Asphalt: { map: ['asphalt.jpg', 6], normal: ['asphalt_n.jpg', 6, 0.5], roughness: 0.9, white: true },
+  Grass: { map: ['grass.jpg', 9], normal: ['grass_n.jpg', 9, 0.6], roughness: 0.95, white: true },
+  Grass_Dark: { map: ['grass.jpg', 9], normal: ['grass_n.jpg', 9, 0.6], roughness: 0.95, white: true },
+  Ground_Urban: { map: ['grass.jpg', 30], roughness: 0.95 },
+  Sidewalk: { map: ['pavers.jpg', 2], normal: ['pavers_n.jpg', 2, 0.6], roughness: 0.85, white: true },
+  Paving_Plaza: { map: ['pavers.jpg', 3.2], normal: ['pavers_n.jpg', 3.2, 0.6], roughness: 0.8 },
+  Granite_Black: { map: ['granite_black.jpg', 0.6], roughness: 0.25, white: true },
+  Marble_Dark: { map: ['marble_dark.jpg', 0.9], roughness: 0.12, white: true },
+  Marble_Cream: { map: ['marble_cream.jpg', 1.2], roughness: 0.18, white: true },
+  Stone_Split: { map: ['stone_split_gray.jpg', 1.2], normal: ['pavers_n.jpg', 1.2, 0.8], roughness: 0.85, white: true },
+  Wood_Door: { map: ['wood_mahogany.jpg', 1.0], roughness: 0.4, white: true },
+  Lamp_Gold: { map: ['metal_gold.jpg', 0.3], roughness: 0.3, metalness: 1, white: true },
   Gold_Trim: { roughness: 0.28, metalness: 1 },
-  Bldg_Beige: { map: ['facade.webp', 3.6, 6.6], rough: ['facade_rough.webp', 3.6, 6.6], roughness: 1, metalness: 0.15 },
-  Bldg_Gray: { map: ['facade.webp', 3.6, 6.6], rough: ['facade_rough.webp', 3.6, 6.6], roughness: 1, metalness: 0.15 },
-  Bldg_Haze: { map: ['facade.webp', 3.6, 6.6], roughness: 0.8 },
+  Bldg_Beige: { map: ['facade.jpg', 3.6, 6.6], rough: ['facade_rough.jpg', 3.6, 6.6], roughness: 1, metalness: 0.15 },
+  Bldg_Gray: { map: ['facade.jpg', 3.6, 6.6], rough: ['facade_rough.jpg', 3.6, 6.6], roughness: 1, metalness: 0.15 },
+  Bldg_Haze: { map: ['facade.jpg', 3.6, 6.6], roughness: 0.8 },
   Glass_Tower: { roughness: 0.05, metalness: 0.6, env: 1.6 },
   Glass_Blue: { roughness: 0.05, metalness: 0.7, env: 1.6 },
   Frame_Bronze: { roughness: 0.35, metalness: 0.85 },
   Metal_Dark: { roughness: 0.4, metalness: 0.8 },
-  Water: { normal: ['water_n.webp', 10, 0.35], roughness: 0.04, metalness: 0.1, color: 0x1f3b40, env: 1.4 },
+  Water: { normal: ['water_n.jpg', 10, 0.35], roughness: 0.04, metalness: 0.1, color: 0x1f3b40, env: 1.4 },
   Tree_A: { roughness: 1, color: 0x22381a },
   Glass_Shop: { emissiveIntensity: 1.2 },
-  Lantern_Light: { emissiveIntensity: 5.0 },
+  Lantern_Light: { emissiveIntensity: 9.0 },
   Limestone: plaster(2, 0.62),
   Zinc_Roof: { roughness: 0.45, metalness: 0.6, env: 0.6 },
   Awning_Beige: { roughness: 0.9 }, Awning_Dark: { roughness: 0.85 },
@@ -383,7 +383,7 @@ const leafMats = {};
 function leafMaterial(name) {
   if (leafMats[name]) return leafMats[name];
   const m = new THREE.MeshStandardMaterial({
-    map: tex(name === 'Leaf_B' ? 'leaf_cluster_b.webp' : 'leaf_cluster_a.webp', 1),
+    map: tex(name === 'Leaf_B' ? 'leaf_cluster_b.png' : 'leaf_cluster_a.png', 1),
     alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75, metalness: 0,
   });
   m.onBeforeCompile = (s) => {   // cheap translucency: brighten back-lit leaves
@@ -499,7 +499,6 @@ function buildCars(lib, list) {
 // ---------- houses: one InstancedMesh per (type, LOD level, material part); LOD chosen per house on the CPU
 const houses = [];
 const houseSets = {};
-const LOD_OFFSET = MOBILE ? 1 : 0;
 let houseDist = [0, 220, 1200];
 function buildHouses(lib, data) {
   houseDist = data.lodDistances;
@@ -512,7 +511,7 @@ function buildHouses(lib, data) {
   houses.forEach((h) => { counts[h.type] = (counts[h.type] || 0) + 1; });
   for (const type of Object.keys(counts)) {
     houseSets[type] = [0, 1, 2].map((lvl) => {
-      const src = lib.getObjectByName(`${type}_LOD${lvl + LOD_OFFSET}`);   // mobile file starts at LOD1
+      const src = lib.getObjectByName(`${type}_LOD${lvl}`);
       if (!src) return [];
       return templateParts(src).map(([geo, mat, local]) => {
         const im = new THREE.InstancedMesh(geo, mat, counts[type]);
@@ -679,8 +678,8 @@ async function init() {
   const tc = load('trees_cars.glb');
   // Desktop and mobile share the instanced pipeline (≈ 1 draw call per house type / LOD / material instead of
   // one per house). Mobile switches to lighter LODs sooner.
-  const [ctx, hs, data] = await Promise.all([load('context.glb'), load(MOBILE ? 'houses_lod_m.glb' : 'houses_lod.glb'), getJSON('houses_instances.json')]);
-  data.lodDistances = MOBILE ? [0, 600, 1e9] : [0, 320, 1200];   // mobile: LOD1 near, LOD2 far   // LOD1 now mirrors LOD0 (same builder, simplified details)
+  const [ctx, hs, data] = await Promise.all([load('context.glb'), load('houses_lod.glb'), getJSON('houses_instances.json')]);
+  data.lodDistances = MOBILE ? [0, 150, 600] : [0, 320, 1200];   // LOD1 now mirrors LOD0 (same builder, simplified details)
   prepare(ctx.scene); prepare(hs.scene); scene.add(ctx.scene);
   buildHouses(hs.scene, data);
   const [lib, vc] = await Promise.all([tc, veg]);
