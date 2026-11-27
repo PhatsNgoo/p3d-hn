@@ -15,7 +15,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const ASSETS = './assets/';
 const TEX = ASSETS + 'tex/';
-const VER = '?v=10';   // bump after every export so browsers never mix cached and new assets
+const VER = '?v=11';   // bump after every export so browsers never mix cached and new assets
 const params = new URLSearchParams(location.search);
 const MOBILE = params.has('mobile') || (params.get('mode') !== 'desktop' && matchMedia('(pointer: coarse)').matches);
 let HIGH = params.get('q') ? params.get('q') === 'high' : !MOBILE;
@@ -47,16 +47,16 @@ controls.dampingFactor = 0.08;
 controls.minPolarAngle = Math.PI * 0.08;
 controls.maxPolarAngle = Math.PI * 0.46;
 controls.minDistance = 15;
-controls.maxDistance = 520;
+controls.maxDistance = 420;
 controls.screenSpacePanning = false;
 
 // Villa district bounds in viewer coordinates (glTF Y-up: x = Blender x, z = -Blender y).
-const FOCUS = { minX: -165, maxX: 285, minZ: -175, maxZ: 175, maxY: 40 };
-const PRESETS = {
-  overview: { pos: [-95, 215, 335], target: [58, 0, -2] },
-  plaza:    { pos: [-5, 38, 118],   target: [40, 6, 25] },
-  shop:     { pos: [-153, 22, 170], target: [-60, 6, 60] },
-  villa:    { pos: [200, 17, 158],  target: [175, 5, 128] },
+const FOCUS = { minX: -165, maxX: 175, minZ: -60, maxZ: 165, maxY: 40 };
+const PRESETS = {   // The President Park master plan
+  overview: { pos: [-175, 175, 330], target: [-15, 0, 45] },
+  plaza:    { pos: [-95, 38, 128],   target: [-40, 3, 66] },
+  shop:     { pos: [-188, 16, 62],   target: [-142, 8, 18] },
+  villa:    { pos: [25, 11, 18],     target: [-40, 4, 11] },
 };
 
 // ---------- sky, sun, environment  (Blender: heading 232°, elevation 38°, colour 1.0 / 0.835 / 0.619)
@@ -506,23 +506,23 @@ function updateHouseLOD(force = false) {
 const PC = [45, 4, 0];                                     // plaza centre
 const orbit = (deg, r = 120, h = 58) => [PC[0] + r * Math.cos(deg * Math.PI / 180), h, PC[2] + r * Math.sin(deg * Math.PI / 180)];
 const TOUR = [
-  // opening: high view over the villa blocks, straight dive into the villa street (~4 s)
-  [[145, 52, -185], [160, 4, -70], 28],
-  [[154, 22, -140], [160, 5, -55], 18],
-  [[160, 7, -108], [160, 5, -40], 9],                      // in the street
-  [[160, 6.5, -40], [160, 5, 30], 7.5],
-  [[160, 6.5, 40], [160, 5, 110], 7.5],
-  [[160, 6.5, 112], [140, 5, 160], 7],                     // start turning west
-  [[140, 6.5, 146], [80, 5, 150], 7.5],                    // south ring road, villas on the right
-  [[70, 6.5, 147], [0, 6, 148], 8],
-  [[-10, 7, 147], [-90, 7, 143], 8],
-  [[-95, 8, 149], [-126, 10, 121], 6.5],                   // the chamfered shophouse corner ahead-right
-  [[-138, 9, 140], [-128, 10, 95], 6.5],                   // round the corner, looking along the shop fronts
-  [[-146, 10, 100], [-142, 9, 30], 7.5],                   // north along the shophouse street
-  [[-146, 13, 55], [-100, 12, 10], 9],
-  [[-118, 38, 48], PC, 14],                                // climb, plaza ahead
-  [[-20, 58, 20], PC, 16],                                 // pass beside the plaza
-  [[80, 62, -110], [160, 4, -90], 20],                     // back towards the start, looking at the villa street
+  // opening: high over the east end of Ngoc Lan street, straight dive into it (~4 s)
+  [[45, 55, -25], [0, 4, 11], 28],
+  [[28, 22, 4], [-10, 5, 11], 18],
+  [[14, 7, 11], [-30, 5, 11], 9],                          // in Ngoc Lan street: duplex row right, villas left
+  [[-20, 6.5, 11], [-70, 5, 11], 7.5],
+  [[-60, 6.5, 11], [-110, 5, 11], 7.5],
+  [[-92, 6.5, 11], [-100, 5, 40], 7],                      // turn south into the street west of the plaza
+  [[-100, 6.8, 30], [-100, 5, 80], 7.5],
+  [[-100, 6.8, 72], [-100, 5, 118], 7.5],
+  [[-102, 7, 112], [-140, 6, 124], 7],                     // west along Hoa Sua Trang
+  [[-125, 8, 122], [-141, 8, 129], 6.5],                   // chamfered corner of the LK1 shophouse row ahead
+  [[-158, 9, 118], [-150, 8, 60], 6.5],                    // round the corner, along the shop fronts
+  [[-162, 10, 70], [-150, 8, 10], 7.5],
+  [[-162, 12, 15], [-130, 10, -20], 9],
+  [[-120, 40, -10], [-40, 0, 67], 14],                     // climb, plaza ahead
+  [[-30, 58, -35], [-40, 0, 60], 16],
+  [[25, 62, -45], [0, 4, 11], 20],                         // back to the start
 ];
 const tour = (() => {
   const P = TOUR.map((k) => new THREE.Vector3(...k[0]));

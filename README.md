@@ -1,8 +1,15 @@
 # P3D HN – 3D project viewer
 
-Real-time web viewer for a villa / shophouse district (three.js), built from a Blender scene.
+Real-time web viewer (three.js) for **The President Park** master plan, built from a Blender scene.
 
-![Aerial](docs/01_aerial.jpg)
+![Aerial](docs/mp_01_aerial.jpg)
+
+## Master plan content
+- 149 homes placed lot by lot from the master plan (0.3 m/px scale): 37 detached villas, 20 duplex pairs, 5 large-lot villas,
+  2 President villas (05A1), 65 adjacent shophouses in rows LK1 / LK2 / LK3.
+- Amenities: (1) kindergarten with playground, (2) Heritage Club, (3) The President Square, (4) Light Garden with domed gazebo,
+  (5) Rose Walk, (6) Tai Chi space, (7) Sunshine Walk pergolas, (8) Harmony Water Art fountain, (9) Luminous Art Stage,
+  (P) smart parking ramp; park, entrance gates, roundabout.
 
 ## Run locally
 ```bash
@@ -18,7 +25,7 @@ Open http://localhost:5173 (from another device on the same network: `http://<yo
 | `?q=low` | baked lighting (default on mobile) |
 
 ## Features
-- **Camera tour** (~2 min loop): orbit around the plaza, low flight along the villa street, round the shophouse corner, back to the start. Any touch/drag pauses it; it resumes after 25 s idle.
+- **Camera tour** (~2 min loop): dive into Ngoc Lan street within ~4 s, down the street west of the plaza, along Hoa Sua Trang, round the LK1 shophouse corner, climb past the plaza, back to the start. Any touch/drag pauses it; it resumes after 25 s idle.
 - **Lighting matched to the Cycles stills**: afternoon sun (heading 232°, elevation 38°), physical sky + environment map, AgX tone mapping, distance haze.
 - **Baked lighting** (`q=low`, mobile): sun shadows + ambient occlusion baked in Cycles into `web/assets/tex/bake_ground.jpg` (4096 px over 470 × 370 m); houses carry baked AO in their vertex colours. No shadow-map passes → ~9× fewer draw calls than realtime shadows.
 - **Instancing**: one draw call per house type / LOD / material (140 houses, 3 LODs chosen per house on the CPU), instanced trees, bushes, lamps and cars.
@@ -39,6 +46,11 @@ Open http://localhost:5173 (from another device on the same network: `http://<yo
 three.js and the Draco decoder are loaded from the jsDelivr CDN.
 
 ## Renders (Blender Cycles)
+| | |
+|---|---|
+| ![Plaza](docs/mp_02_plaza.jpg) | ![Ngoc Lan street](docs/mp_03_ngoc_lan_street.jpg) |
+
+Earlier concept (before the master plan):
 | | |
 |---|---|
 | ![Villa](docs/02_villa.jpg) | ![Street](docs/03_street_eyelevel.jpg) |
