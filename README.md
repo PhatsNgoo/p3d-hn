@@ -35,10 +35,18 @@ Open http://localhost:5173 (from another device on the same network: `http://<yo
 | Realtime (`q=high`) | 2 768 | 7.6 ms |
 | Baked (`q=low`) | 312 | 1.1 ms |
 
+## Download size
+| | Desktop | Mobile |
+|---|---|---|
+| First load | ~11 MB | ~5.5 MB |
+
+Draco with per-file quantisation (19-bit positions for the km-wide context, 15-bit for house/tree templates, 8-bit normals),
+WebP textures (512 px tiling normal maps), a LOD1/LOD2-only house file and a half-size lightmap on mobile.
+
 ## Files
 - `web/index.html`, `web/main.js` – viewer
 - `web/assets/context.glb` – city, roads, landscape (Draco, 20-bit positions)
-- `web/assets/houses_lod.glb` + `houses_instances.json` – 7 house types × 3 LODs and their placements
+- `web/assets/houses_lod.glb` (desktop, LOD0-2) / `houses_lod_m.glb` (mobile, LOD1-2) + `houses_instances.json` – house types and placements
 - `web/assets/trees_cars.glb` + `vegetation_cars.json` – vegetation, lamps, cars and their placements
 - `web/assets/tex/` – PBR textures and the baked ground lightmap
 - `docs/` – Cycles renders
